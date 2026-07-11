@@ -1,7 +1,20 @@
 import "server-only";
 import { addDays, format } from "date-fns";
 import { createClient } from "@/lib/supabase/server";
-import type { GuardRow, CredentialRow } from "@/lib/db-types";
+import type {
+  GuardRow,
+  CredentialRow,
+  ClientRow,
+  PostRow,
+  DutyDetailOrderRow,
+  DutyDetailRow,
+  IncidentRow,
+} from "@/lib/db-types";
+import type {
+  DdoType,
+  DdoStatus,
+  IncidentSeverity,
+} from "@/lib/constants";
 import {
   complianceStatus,
   expiryPhrase,
@@ -9,6 +22,10 @@ import {
   type ComplianceStatus,
   type CredentialType,
 } from "@/lib/compliance";
+
+/** Coerce a PostgREST numeric (string|number|null) to number|null. */
+const num = (v: number | string | null): number | null =>
+  v == null ? null : Number(v);
 
 export type AtRiskCredential = {
   credentialId: string;
@@ -243,4 +260,450 @@ export async function getGuardWithCredentials(
   }));
 
   return { guard, credentials };
+}
+
+/* =====================================================================
+ * Picker option lists — lightweight {value,label} sets for form selects.
+ * RSC pages fetch these and pass them as props (no client-side fetching).
+ * ===================================================================== */
+
+export type Option = { value: string; label: string };
+export type PostOption = Option & { clientId: string | null };
+
+export async function listGuardOptions(agencyId: string): Promise<Option[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("guards")
+    .select("id, first_name, last_name")
+    .eq("agency_id", agencyId)
+    .order("last_name", { ascending: true })
+    .order("first_name", { ascending: true });
+  return ((data ?? []) as Pick<GuardRow, "id" | "first_name" | "last_name">[]).map(
+    (g) => ({ value: g.id, label: lastFirst(g.last_name, g.first_name) }),
+  );
+}
+
+export async function listClientOptions(agencyId: string): Promise<Option[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("clients")
+    .select("id, name")
+    .eq("agency_id", agencyId)
+    .order("name", { ascending: true });
+  return ((data ?? []) as Pick<ClientRow, "id" | "name">[]).map((c) => ({
+    value: c.id,
+    label: c.name,
+  }));
+}
+
+export async function listPostOptions(agencyId: string): Promise<PostOption[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("posts")
+    .select("id, name, client_id")
+    .eq("agency_id", agencyId)
+    .order("name", { ascending: true });
+  return ((data ?? []) as Pick<PostRow, "id" | "name" | "client_id">[]).map(
+    (p) => ({ value: p.id, label: p.name, clientId: p.client_id }),
+  );
+}
+
+/* =====================================================================
+ * Clients
+ * ===================================================================== */
+
+export type ClientListItem = {
+  id: string;
+  name: string;
+  contactName: string | null;
+  contactPhone: string | null;
+  ratePerGuardDay: number | null;
+  postCount: number;
+};
+
+export async function listClients(agencyId: string): Promise<ClientListItem[]> {
+  const supabase = await createClient();
+  const [clientRes, postRes] = await Promise.all([
+    supabase
+      .from("clients")
+      .select("*")
+      .eq("agency_id", agencyId)
+      .order("name", { ascending: true }),
+    supabase.from("posts").select("client_id").eq("agency_id", agencyId),
+  ]);
+
+  const clients = (clientRes.data ?? []) as ClientRow[];
+  const posts = (postRes.data ?? []) as Pick<PostRow, "client_id">[];
+
+  const postCounts = new Map<string, number>();
+  for (const p of posts) {
+    if (p.client_id) postCounts.set(p.client_id, (postCounts.get(p.client_id) ?? 0) + 1);
+  }
+
+  return clients.map((c) => ({
+    id: c.id,
+    name: c.name,
+    contactName: c.contact_name,
+    contactPhone: c.contact_phone,
+    ratePerGuardDay: num(c.rate_per_guard_day),
+    postCount: postCounts.get(c.id) ?? 0,
+  }));
+}
+
+export type ClientDetail = {
+  id: string;
+  name: string;
+  contactName: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  address: string | null;
+  ratePerGuardDay: number | null;
+};
+
+export type ClientWithPosts = {
+  client: ClientDetail;
+  posts: PostListItem[];
+};
+
+export async function getClient(
+  agencyId: string,
+  clientId: string,
+): Promise<ClientWithPosts | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("clients")
+    .select("*")
+    .eq("agency_id", agencyId)
+    .eq("id", clientId)
+    .maybeSingle();
+
+  const row = data as ClientRow | null;
+  if (!row) return null;
+
+  const { data: postData } = await supabase
+    .from("posts")
+    .select("*")
+    .eq("agency_id", agencyId)
+    .eq("client_id", clientId)
+    .order("name", { ascending: true });
+
+  const posts = ((postData ?? []) as PostRow[]).map((p) => ({
+    id: p.id,
+    name: p.name,
+    location: p.location,
+    clientId: p.client_id,
+    clientName: row.name,
+    ratePerGuardDay: num(p.rate_per_guard_day),
+  }));
+
+  return {
+    client: {
+      id: row.id,
+      name: row.name,
+      contactName: row.contact_name,
+      contactEmail: row.contact_email,
+      contactPhone: row.contact_phone,
+      address: row.address,
+      ratePerGuardDay: num(row.rate_per_guard_day),
+    },
+    posts,
+  };
+}
+
+/* =====================================================================
+ * Posts
+ * ===================================================================== */
+
+export type PostListItem = {
+  id: string;
+  name: string;
+  location: string | null;
+  clientId: string | null;
+  clientName: string | null;
+  ratePerGuardDay: number | null;
+};
+
+type PostJoinRow = PostRow & {
+  clients: { name: string } | { name: string }[] | null;
+};
+
+const oneOf = <T>(v: T | T[] | null): T | null =>
+  Array.isArray(v) ? (v[0] ?? null) : v;
+
+export async function listPosts(agencyId: string): Promise<PostListItem[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("posts")
+    .select("*, clients(name)")
+    .eq("agency_id", agencyId)
+    .order("name", { ascending: true });
+
+  return ((data ?? []) as PostJoinRow[]).map((p) => {
+    const client = oneOf(p.clients);
+    return {
+      id: p.id,
+      name: p.name,
+      location: p.location,
+      clientId: p.client_id,
+      clientName: client?.name ?? null,
+      ratePerGuardDay: num(p.rate_per_guard_day),
+    };
+  });
+}
+
+export type PostDetail = PostListItem;
+
+export async function getPost(
+  agencyId: string,
+  postId: string,
+): Promise<PostDetail | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("posts")
+    .select("*, clients(name)")
+    .eq("agency_id", agencyId)
+    .eq("id", postId)
+    .maybeSingle();
+
+  const row = data as PostJoinRow | null;
+  if (!row) return null;
+  const client = oneOf(row.clients);
+  return {
+    id: row.id,
+    name: row.name,
+    location: row.location,
+    clientId: row.client_id,
+    clientName: client?.name ?? null,
+    ratePerGuardDay: num(row.rate_per_guard_day),
+  };
+}
+
+/* =====================================================================
+ * Duty Detail Orders (DDO)
+ * ===================================================================== */
+
+export type DdoListItem = {
+  id: string;
+  reference: string | null;
+  title: string | null;
+  type: DdoType;
+  status: DdoStatus;
+  clientId: string | null;
+  clientName: string | null;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+  assignmentCount: number;
+};
+
+type DdoJoinRow = DutyDetailOrderRow & {
+  clients: { name: string } | { name: string }[] | null;
+};
+
+export async function listDdos(agencyId: string): Promise<DdoListItem[]> {
+  const supabase = await createClient();
+  const [ddoRes, detailRes] = await Promise.all([
+    supabase
+      .from("duty_detail_orders")
+      .select("*, clients(name)")
+      .eq("agency_id", agencyId)
+      .order("effective_from", { ascending: false }),
+    supabase.from("duty_details").select("ddo_id").eq("agency_id", agencyId),
+  ]);
+
+  const counts = new Map<string, number>();
+  for (const d of (detailRes.data ?? []) as Pick<DutyDetailRow, "ddo_id">[]) {
+    counts.set(d.ddo_id, (counts.get(d.ddo_id) ?? 0) + 1);
+  }
+
+  return ((ddoRes.data ?? []) as DdoJoinRow[]).map((d) => {
+    const client = oneOf(d.clients);
+    return {
+      id: d.id,
+      reference: d.reference,
+      title: d.title,
+      type: d.type,
+      status: d.status,
+      clientId: d.client_id,
+      clientName: client?.name ?? null,
+      effectiveFrom: d.effective_from,
+      effectiveTo: d.effective_to,
+      assignmentCount: counts.get(d.id) ?? 0,
+    };
+  });
+}
+
+export type DdoDetail = {
+  id: string;
+  type: DdoType;
+  status: DdoStatus;
+  clientId: string | null;
+  clientName: string | null;
+  reference: string | null;
+  title: string | null;
+  effectiveFrom: string;
+  effectiveTo: string | null;
+};
+
+export type DutyDetailView = {
+  id: string;
+  guardId: string;
+  guardName: string;
+  postId: string;
+  postName: string;
+  shiftStart: string | null;
+  shiftEnd: string | null;
+  dateFrom: string;
+  dateTo: string | null;
+};
+
+export type DdoWithAssignments = {
+  ddo: DdoDetail;
+  assignments: DutyDetailView[];
+};
+
+type DutyDetailJoinRow = DutyDetailRow & {
+  guards: { first_name: string; last_name: string } | { first_name: string; last_name: string }[] | null;
+  posts: { name: string } | { name: string }[] | null;
+};
+
+export async function getDdo(
+  agencyId: string,
+  ddoId: string,
+): Promise<DdoWithAssignments | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("duty_detail_orders")
+    .select("*, clients(name)")
+    .eq("agency_id", agencyId)
+    .eq("id", ddoId)
+    .maybeSingle();
+
+  const row = data as DdoJoinRow | null;
+  if (!row) return null;
+  const client = oneOf(row.clients);
+
+  const { data: detailData } = await supabase
+    .from("duty_details")
+    .select("*, guards(first_name, last_name), posts(name)")
+    .eq("agency_id", agencyId)
+    .eq("ddo_id", ddoId)
+    .order("date_from", { ascending: true });
+
+  const assignments: DutyDetailView[] = ((detailData ?? []) as DutyDetailJoinRow[]).map(
+    (d) => {
+      const g = oneOf(d.guards);
+      const p = oneOf(d.posts);
+      return {
+        id: d.id,
+        guardId: d.guard_id,
+        guardName: g ? lastFirst(g.last_name, g.first_name) : "Unknown",
+        postId: d.post_id,
+        postName: p?.name ?? "Unknown",
+        shiftStart: d.shift_start,
+        shiftEnd: d.shift_end,
+        dateFrom: d.date_from,
+        dateTo: d.date_to,
+      };
+    },
+  );
+
+  return {
+    ddo: {
+      id: row.id,
+      type: row.type,
+      status: row.status,
+      clientId: row.client_id,
+      clientName: client?.name ?? null,
+      reference: row.reference,
+      title: row.title,
+      effectiveFrom: row.effective_from,
+      effectiveTo: row.effective_to,
+    },
+    assignments,
+  };
+}
+
+/* =====================================================================
+ * Incidents
+ * ===================================================================== */
+
+export type IncidentListItem = {
+  id: string;
+  title: string;
+  severity: IncidentSeverity;
+  occurredAt: string;
+  guardId: string | null;
+  guardName: string | null;
+  postId: string | null;
+  postName: string | null;
+};
+
+type IncidentJoinRow = IncidentRow & {
+  guards: { first_name: string; last_name: string } | { first_name: string; last_name: string }[] | null;
+  posts: { name: string } | { name: string }[] | null;
+};
+
+export async function listIncidents(agencyId: string): Promise<IncidentListItem[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("incidents")
+    .select("*, guards(first_name, last_name), posts(name)")
+    .eq("agency_id", agencyId)
+    .order("occurred_at", { ascending: false });
+
+  return ((data ?? []) as IncidentJoinRow[]).map((i) => {
+    const g = oneOf(i.guards);
+    const p = oneOf(i.posts);
+    return {
+      id: i.id,
+      title: i.title,
+      severity: i.severity,
+      occurredAt: i.occurred_at,
+      guardId: i.guard_id,
+      guardName: g ? lastFirst(g.last_name, g.first_name) : null,
+      postId: i.post_id,
+      postName: p?.name ?? null,
+    };
+  });
+}
+
+export type IncidentDetail = {
+  id: string;
+  title: string;
+  description: string | null;
+  severity: IncidentSeverity;
+  occurredAt: string;
+  guardId: string | null;
+  guardName: string | null;
+  postId: string | null;
+  postName: string | null;
+};
+
+export async function getIncident(
+  agencyId: string,
+  incidentId: string,
+): Promise<IncidentDetail | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("incidents")
+    .select("*, guards(first_name, last_name), posts(name)")
+    .eq("agency_id", agencyId)
+    .eq("id", incidentId)
+    .maybeSingle();
+
+  const row = data as IncidentJoinRow | null;
+  if (!row) return null;
+  const g = oneOf(row.guards);
+  const p = oneOf(row.posts);
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    severity: row.severity,
+    occurredAt: row.occurred_at,
+    guardId: row.guard_id,
+    guardName: g ? lastFirst(g.last_name, g.first_name) : null,
+    postId: row.post_id,
+    postName: p?.name ?? null,
+  };
 }

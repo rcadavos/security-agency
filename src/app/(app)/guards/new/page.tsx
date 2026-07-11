@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/card";
 import { GuardForm } from "@/components/guard-form";
 
-export const metadata: Metadata = { title: "Add guard" };
+export const metadata: Metadata = { title: "Add Guard" };
 
 export default function NewGuardPage() {
   return (
@@ -25,7 +25,7 @@ export default function NewGuardPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Add a guard</CardTitle>
+          <CardTitle>Add a Guard</CardTitle>
           <CardDescription>
             Create the guard record first; you can add licenses and
             certifications on the next screen.

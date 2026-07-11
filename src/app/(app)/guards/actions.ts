@@ -1,11 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAgency } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { credentialSchema, guardSchema } from "@/lib/validation";
+import {
+  credentialSchema,
+  guardSchema,
+  type GuardInput,
+} from "@/lib/validation";
 import type { FormState } from "@/lib/form-state";
 
 function fieldErrorsFrom(err: z.ZodError): Record<string, string[]> {
@@ -15,6 +18,24 @@ function fieldErrorsFrom(err: z.ZodError): Record<string, string[]> {
     (out[key] ??= []).push(issue.message);
   }
   return out;
+}
+
+/** Map validated camelCase input to the snake_case `guards` columns. */
+function guardPayload(v: GuardInput) {
+  return {
+    first_name: v.firstName,
+    last_name: v.lastName,
+    middle_name: v.middleName ?? null,
+    employee_no: v.employeeNo ?? null,
+    phone: v.phone ?? null,
+    email: v.email ?? null,
+    status: v.status,
+    sss_no: v.sssNo ?? null,
+    philhealth_no: v.philhealthNo ?? null,
+    pagibig_no: v.pagibigNo ?? null,
+    tin: v.tin ?? null,
+    date_hired: v.dateHired ?? null,
+  };
 }
 
 export async function createGuard(
@@ -32,21 +53,7 @@ export async function createGuard(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("guards")
-    .insert({
-      agency_id: agency.id,
-      first_name: v.firstName,
-      last_name: v.lastName,
-      middle_name: v.middleName ?? null,
-      employee_no: v.employeeNo ?? null,
-      phone: v.phone ?? null,
-      email: v.email ?? null,
-      status: v.status,
-      sss_no: v.sssNo ?? null,
-      philhealth_no: v.philhealthNo ?? null,
-      pagibig_no: v.pagibigNo ?? null,
-      tin: v.tin ?? null,
-      date_hired: v.dateHired ?? null,
-    })
+    .insert({ agency_id: agency.id, ...guardPayload(v) })
     .select("id")
     .single();
 
@@ -54,9 +61,48 @@ export async function createGuard(
     return { ok: false, error: error?.message ?? "Could not save guard." };
   }
 
+  const id = (data as { id: string }).id;
   revalidatePath("/guards");
   revalidatePath("/dashboard");
-  redirect(`/guards/${(data as { id: string }).id}`);
+  // Navigation happens client-side so the TanStack cache is invalidated first.
+  return { ok: true, redirectTo: `/guards/${id}` };
+}
+
+export async function updateGuard(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { agency } = await requireAgency();
+
+  const id = String(formData.get("id") ?? "");
+  if (!z.uuid().safeParse(id).success) {
+    return { ok: false, error: "Invalid guard." };
+  }
+
+  const parsed = guardSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    return { ok: false, fieldErrors: fieldErrorsFrom(parsed.error) };
+  }
+  const v = parsed.data;
+
+  const supabase = await createClient();
+  // Agency-scoped update (RLS also enforces this).
+  const { data, error } = await supabase
+    .from("guards")
+    .update({ ...guardPayload(v), updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("agency_id", agency.id)
+    .select("id")
+    .single();
+
+  if (error || !data) {
+    return { ok: false, error: error?.message ?? "Could not update guard." };
+  }
+
+  revalidatePath("/guards");
+  revalidatePath(`/guards/${id}`);
+  revalidatePath("/dashboard");
+  return { ok: true, redirectTo: `/guards/${id}` };
 }
 
 export async function createCredential(

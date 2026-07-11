@@ -82,8 +82,8 @@ export function AuthForm({
             ? "Signing in…"
             : "Creating account…"
           : isSignIn
-            ? "Sign in"
-            : "Create account"}
+            ? "Sign In"
+            : "Create Account"}
       </Button>
     </form>
   );

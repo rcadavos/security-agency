@@ -143,7 +143,7 @@ export function DataTable<TData, TValue>({
             <span className="hidden sm:inline">Columns</span>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
+            <DropdownMenuLabel>Toggle Columns</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {table
               .getAllColumns()

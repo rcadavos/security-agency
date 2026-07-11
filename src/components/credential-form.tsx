@@ -28,7 +28,13 @@ function FieldError({ id, errors }: { id: string; errors?: string[] }) {
   );
 }
 
-export function CredentialForm({ guardId }: { guardId: string }) {
+export function CredentialForm({
+  guardId,
+  onSuccess,
+}: {
+  guardId: string;
+  onSuccess?: () => void;
+}) {
   const [state, formAction, isPending] = useActionState<FormState, FormData>(
     createCredential,
     EMPTY_FORM_STATE,
@@ -44,8 +50,9 @@ export function CredentialForm({ guardId }: { guardId: string }) {
       formRef.current?.reset();
       queryClient.invalidateQueries({ queryKey: queryKeys.guard(guardId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard });
+      onSuccess?.();
     }
-  }, [state, queryClient, guardId]);
+  }, [state, queryClient, guardId, onSuccess]);
 
   return (
     <form ref={formRef} action={formAction} className="flex flex-col gap-4" noValidate>
@@ -104,7 +111,7 @@ export function CredentialForm({ guardId }: { guardId: string }) {
 
       <div>
         <Button type="submit" disabled={isPending}>
-          {isPending ? "Adding…" : "Add credential"}
+          {isPending ? "Adding…" : "Add Credential"}
         </Button>
       </div>
     </form>

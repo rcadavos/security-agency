@@ -4,6 +4,9 @@ import {
   BellRing,
   ClipboardList,
   ReceiptText,
+  Users,
+  Building2,
+  TriangleAlert,
 } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -11,17 +14,32 @@ import { cn } from "@/lib/utils";
 const FEATURES = [
   {
     icon: BellRing,
-    title: "License & cert expiry alerts",
+    title: "License & Cert Expiry Alerts",
     body: "Track LISG, NBI, police clearance, drug & neuro tests, and training certs. Get flagged at 30, 7, and 1 day before expiry — never lose a contract to a lapsed license again.",
+  },
+  {
+    icon: Users,
+    title: "Guard Roster & 201 Files",
+    body: "One record per guard: employment details, SSS/PhilHealth/Pag-IBIG/TIN, status, and every license and certificate with its live compliance status.",
   },
   {
     icon: ClipboardList,
     title: "Duty Detail Orders",
-    body: "Per-client deployment orders plus an internal pool for relievers, HQ, and training. Know who is posted where, on what shift.",
+    body: "Per-client deployment orders plus an internal pool for relievers, HQ, and training. Assign guards to posts with shifts and date ranges — know who is posted where.",
+  },
+  {
+    icon: Building2,
+    title: "Clients & Posts",
+    body: "Manage client accounts and the guard posts deployed for each, with per-post or per-client billing rates ready for statements of account.",
+  },
+  {
+    icon: TriangleAlert,
+    title: "Incident Quick-Log",
+    body: "Capture incidents the moment they happen — title, time, severity, and the guard and post involved — for a searchable, auditable field log.",
   },
   {
     icon: ReceiptText,
-    title: "Payroll prep & client SOA",
+    title: "Payroll Prep & Client SOA",
     body: "DOLE-aware timesheets and auto-generated per-client Statements of Account — built for how PH agencies actually bill. (Coming soon.)",
   },
 ];
@@ -39,13 +57,13 @@ export default function LandingPage() {
             href="/sign-in"
             className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
           >
-            Sign in
+            Sign In
           </Link>
           <Link
             href="/sign-up"
             className={cn(buttonVariants({ size: "sm" }), "rounded-full")}
           >
-            Get started
+            Get Started
           </Link>
         </nav>
       </header>
@@ -72,7 +90,7 @@ export default function LandingPage() {
                   "w-full rounded-full sm:w-auto",
                 )}
               >
-                Start free
+                Start Free
               </Link>
               <Link
                 href="/sign-in"
@@ -81,7 +99,7 @@ export default function LandingPage() {
                   "w-full rounded-full shadow-soft sm:w-auto",
                 )}
               >
-                Sign in
+                Sign In
               </Link>
             </div>
           </div>
@@ -93,7 +111,6 @@ export default function LandingPage() {
         >
           {FEATURES.map(({ icon: Icon, title, body }) => (
             <div key={title} className="rounded-lg border bg-card p-6 shadow-soft">
-
               <Icon className="size-6 text-primary" aria-hidden />
               <h2 className="mt-3 text-lg font-bold tracking-tight">{title}</h2>
               <p className="mt-1.5 text-sm text-muted-foreground">{body}</p>

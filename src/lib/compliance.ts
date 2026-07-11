@@ -41,8 +41,8 @@ export const CREDENTIAL_LABELS: Record<CredentialType, string> = {
 
 export const STATUS_LABELS: Record<ComplianceStatus, string> = {
   expired: "Expired",
-  urgent: "Expiring this week",
-  soon: "Expiring soon",
+  urgent: "Expiring This Week",
+  soon: "Expiring Soon",
   valid: "Valid",
 };
 

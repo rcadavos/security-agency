@@ -28,7 +28,7 @@ export default async function GuardsPage() {
           className={cn(buttonVariants({ size: "lg" }), "gap-2")}
         >
           <Plus className="size-4" aria-hidden />
-          Add guard
+          Add Guard
         </Link>
       </header>
 
@@ -47,7 +47,7 @@ export default async function GuardsPage() {
                 className={cn(buttonVariants(), "mt-4 gap-2")}
               >
                 <Plus className="size-4" aria-hidden />
-                Add guard
+                Add Guard
               </Link>
             </div>
           </CardContent>

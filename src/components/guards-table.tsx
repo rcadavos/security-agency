@@ -13,7 +13,7 @@ import type { GuardWithStatus } from "@/lib/queries";
 
 const GUARD_STATUS_LABEL: Record<string, string> = {
   active: "Active",
-  on_leave: "On leave",
+  on_leave: "On Leave",
   inactive: "Inactive",
   terminated: "Terminated",
 };
@@ -75,9 +75,9 @@ const columns: ColumnDef<GuardWithStatus>[] = [
   },
   {
     accessorKey: "nextExpiry",
-    meta: { label: "Next expiry" },
+    meta: { label: "Next Expiry" },
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Next expiry" />
+      <DataTableColumnHeader column={column} title="Next Expiry" />
     ),
     cell: ({ row }) => (
       <span className="whitespace-nowrap text-muted-foreground">
@@ -101,7 +101,7 @@ export function GuardsTable({ initialData }: { initialData: GuardWithStatus[] })
       columns={columns}
       data={data}
       searchPlaceholder="Search guards…"
-      caption="Guard roster"
+      caption="Guard Roster"
       emptyMessage="No guards match your search."
     />
   );

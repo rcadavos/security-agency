@@ -10,7 +10,7 @@ import {
 import { AuthForm } from "@/components/auth-form";
 import { signIn } from "../actions";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { title: "Sign In" };
 
 export default async function SignInPage({
   searchParams,
@@ -22,7 +22,7 @@ export default async function SignInPage({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">Sign in</CardTitle>
+        <CardTitle className="text-xl">Sign In</CardTitle>
         <CardDescription>
           Welcome back. Manage your agency&apos;s compliance.
         </CardDescription>

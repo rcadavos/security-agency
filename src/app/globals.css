@@ -179,4 +179,8 @@
   h3 {
     @apply font-semibold tracking-tight text-balance;
   }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
 }

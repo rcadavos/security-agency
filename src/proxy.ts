@@ -21,6 +21,7 @@ const PROTECTED_PREFIXES = [
   "/dashboard",
   "/guards",
   "/clients",
+  "/posts",
   "/ddo",
   "/incidents",
   "/onboarding",

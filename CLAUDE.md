@@ -15,6 +15,40 @@ DOLE/PNP-SAGSD reporting, LISG/NBI license-expiry tracking, or per-post SOA bill
 **Phase 1 modules:** Duty Detail Order (DDO) · license/cert tracker · timesheet →
 payroll prep · client billing SOA · incident quick-log.
 
+## Modules — build status
+
+Keep this list current: when you add or materially change a feature, update the
+row here so future sessions know what exists and where it lives. Every module
+follows the same vertical slice — RSC list/detail pages → TanStack-Query client
+views (`*-table.tsx`), `"use server"` mutations in the route's `actions.ts`, Zod
+schemas in `src/lib/validation.ts`, snake↔camel mapping in `src/lib/queries.ts`,
+read actions in `src/lib/server/reads.ts`, and keys in `src/lib/query-keys.ts`.
+
+- **Dashboard** — `/dashboard`. At-risk credential queue + headline counts. ✅ built.
+- **Guards** — `/guards` (list/`new`/`[id]`/`[id]/edit`). Guard 201 records +
+  credentials (the license/cert tracker) via the add-credential sidecar. ✅ built.
+- **Clients** — `/clients` (list/`new`/`[id]`/`[id]/edit`). Client accounts with
+  contact + `rate_per_guard_day`; detail page lists the client's posts. ✅ built.
+- **Posts** — `/posts` (list/`new`/`[id]`/`[id]/edit`). Guard stations, optionally
+  linked to a client (null `client_id` = internal); per-post billing rate.
+  `/posts/new?clientId=…` prefills the client. ✅ built.
+- **Duty Detail Orders (DDO)** — `/ddo` (list/`new`/`[id]`/`[id]/edit`). Order header
+  (`client`|`internal`, status, effective dates) + guard→post **assignments**
+  (`duty_details`) managed on the detail page via the add-assignment sidecar.
+  Client DDOs only offer that client's posts (plus internal). ✅ built.
+- **Incidents** — `/incidents` (list/`[id]`/`[id]/edit`). **Quick-log** sidecar on the
+  list page for fast field capture (title + time required; guard/post/severity
+  optional). Severity ramp low→critical. ✅ built.
+- **Timesheets → payroll prep** — ⏳ not started (needs new tables).
+- **Client billing SOA** — ⏳ not started (needs new tables; PDF via pdfkit is a later phase).
+
+Shared building blocks added for these modules: `src/components/sidecar.tsx`
+(right-side panel), `confirm-delete-button.tsx` (accessible destructive confirm),
+`severity-badge.tsx`, `ddo-status-badge.tsx`, `src/lib/zod-errors.ts`
+(`fieldErrorsFrom`), and `formatPeso` in `src/lib/utils.ts`. Picker `<select>`
+option lists are fetched server-side (`listGuardOptions`/`listClientOptions`/
+`listPostOptions`) and passed to forms as props — no client-side fetching for selects.
+
 ## Domain terminology
 
 - **Duty Detail Order (DDO)** — the PH security-industry term for the deployment order

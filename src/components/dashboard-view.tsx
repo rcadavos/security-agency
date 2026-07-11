@@ -121,7 +121,7 @@ export function DashboardView({
 
       <section aria-label="Summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
-          label="Active guards"
+          label="Active Guards"
           value={data.activeGuardCount}
           hint={`${data.guardCount} total`}
           icon={ShieldCheck}
@@ -135,14 +135,14 @@ export function DashboardView({
           tone="danger"
         />
         <StatTile
-          label="Expiring this week"
+          label="Expiring This Week"
           value={data.counts.urgent}
           hint="Within 7 days"
           icon={Clock}
           tone="urgent"
         />
         <StatTile
-          label="Expiring soon"
+          label="Expiring Soon"
           value={data.counts.soon}
           hint="Within 30 days"
           icon={CalendarClock}
@@ -152,7 +152,7 @@ export function DashboardView({
 
       <Card>
         <CardHeader>
-          <CardTitle>Credentials needing attention</CardTitle>
+          <CardTitle>Credentials Needing Attention</CardTitle>
           <CardDescription>
             Expired or expiring within 30 days, most urgent first.
           </CardDescription>

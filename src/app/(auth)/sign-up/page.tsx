@@ -10,13 +10,13 @@ import {
 import { AuthForm } from "@/components/auth-form";
 import { signUp } from "../actions";
 
-export const metadata: Metadata = { title: "Create account" };
+export const metadata: Metadata = { title: "Create Account" };
 
 export default function SignUpPage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">Create your agency account</CardTitle>
+        <CardTitle className="text-xl">Create Your Agency Account</CardTitle>
         <CardDescription>
           Start tracking guard licenses and certifications in minutes.
         </CardDescription>

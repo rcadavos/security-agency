@@ -6,6 +6,10 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Users,
+  Building2,
+  MapPin,
+  ClipboardList,
+  TriangleAlert,
   Menu,
   ShieldCheck,
   LogOut,
@@ -36,6 +40,10 @@ import type { PlatformRole } from "@/lib/constants";
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/guards", label: "Guards", icon: Users },
+  { href: "/clients", label: "Clients", icon: Building2 },
+  { href: "/posts", label: "Posts", icon: MapPin },
+  { href: "/ddo", label: "Duty Orders", icon: ClipboardList },
+  { href: "/incidents", label: "Incidents", icon: TriangleAlert },
 ] as const;
 
 const COLLAPSE_KEY = "bantay:sidebar-collapsed";
@@ -127,7 +135,7 @@ function ProfileMenu({
   side: "top" | "bottom";
 }) {
   const [, startTransition] = useTransition();
-  const roleLabel = role === "superadmin" ? "Superadmin" : "Agency owner";
+  const roleLabel = role === "superadmin" ? "Superadmin" : "Agency Owner";
   const display = email ?? "Account";
 
   return (
@@ -177,7 +185,7 @@ function ProfileMenu({
           onClick={() => startTransition(() => void signOut())}
         >
           <LogOut className="size-4" aria-hidden />
-          Sign out
+          Sign Out
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
